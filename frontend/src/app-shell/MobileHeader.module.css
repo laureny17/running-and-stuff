@@ -1,0 +1,46 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  background: var(--color-bg);
+  z-index: 10;
+}
+
+@media (min-width: 768px) {
+  .bar {
+    display: none;
+  }
+}
+
+.leftGroup,
+.rightGroup {
+  display: flex;
+  align-items: center;
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.iconButton:hover {
+  color: var(--color-fg);
+  background: var(--color-subtle-bg);
+}
+
+.iconButtonActive {
+  color: var(--color-fg);
+}

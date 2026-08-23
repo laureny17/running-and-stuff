@@ -1,7 +1,15 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/useAuth.js';
 import { AuthScreen } from './features/auth/AuthScreen.js';
 import { AwaitingActivation } from './features/auth/AwaitingActivation.js';
 import { useProfile } from './features/profile/useProfile.js';
+import { AppShell } from './app-shell/AppShell.js';
+import { HomePage } from './features/home/HomePage.js';
+import { RunningPage } from './features/running/RunningPage.js';
+import { LeetcodePage } from './features/leetcode/LeetcodePage.js';
+import { ExplorePage } from './features/explore/ExplorePage.js';
+import { SettingsPage } from './features/settings/SettingsPage.js';
+import { CategoryPage } from './features/category/CategoryPage.js';
 
 function App() {
   const { session, loading: authLoading } = useAuth();
@@ -30,10 +38,18 @@ function App() {
   }
 
   return (
-    <main style={{ padding: '2rem', textAlign: 'center' }}>
-      <h1>running & stuff</h1>
-      <p style={{ color: 'var(--color-muted)' }}>hey {profile.displayName} - you're in.</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/running" element={<RunningPage />} />
+          <Route path="/leetcode" element={<LeetcodePage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/categories/:id" element={<CategoryPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 

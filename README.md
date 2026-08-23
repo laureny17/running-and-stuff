@@ -152,6 +152,29 @@ that needs a user instead sends the current session's access token as `Authoriza
 `backend/src/plugins/auth.ts` for how it's wired into routes as `app.authenticate` /
 `app.requireActivated` preHandlers.
 
+## application shell
+
+Desktop and mobile intentionally use different navigation (`frontend/src/app-shell/`), toggled
+purely by a `768px` CSS media query rather than JS viewport detection - both are always in the
+DOM, so there's no layout flash or hydration mismatch:
+
+- **desktop** (`DesktopNav.tsx`) is a single top bar: running/leetcode always present, then any
+  custom categories the user has joined or created, in creation order. When they don't all fit,
+  the ones that don't collapse into a "more..." dropdown instead of wrapping or scrolling. The
+  fitting decision (`computeVisibleCount` in `useOverflowNav.ts`) is a pure function unit-tested
+  against plain width numbers, since jsdom can't compute real layout - a real browser check
+  during development caught it originally ignoring the flex `gap` between items, which let the
+  last visible item silently clip against the container edge instead of collapsing into "more".
+- **mobile** (`MobileHeader.tsx` + `MobileMenu.tsx`) is a persistent icon header (home/running/
+  leetcode, profile, hamburger) with a full-screen menu sheet for explore/custom categories/
+  settings/logout - deliberately not the desktop nav squeezed down.
+
+Explore (`features/explore/`) lists global categories with join/leave; Settings
+(`features/settings/`) covers the display name and logout. Running, LeetCode, and custom
+category pages are placeholders here - their real trackers land in later PRs - but already
+resolve real category data (`GET /categories/:id`) so the page for a category you've created
+shows its actual name today.
+
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly
