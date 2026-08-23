@@ -133,6 +133,13 @@ auto-skip with a console warning if `docker compose up -d && npm run migrate` ha
 so `npm test` still passes cleanly without Docker; run those two commands first to get full
 coverage locally.
 
+Backend test _files_ run serially (`fileParallelism: false` in `vitest.config.ts`), not in
+parallel. The running/leetcode/dashboard integration tests all exercise the same seeded
+`running`/`leetcode` categories (there's only one of each, by design), so concurrent files
+inserting/counting against those shared rows raced each other and produced flaky counts before
+this was set - simpler to serialize than to make every test defensively re-scope its assertions
+to exact entry ids.
+
 ## environment variables
 
 Each workspace has its own `.env.example` documenting what it needs. As a rule:
@@ -234,6 +241,25 @@ longer than running's (`"9.2 mi"`), and squeezed display names down to a couple 
 narrow screens. The fix - stacking name and metrics vertically below ~480px instead of fighting
 for horizontal space - is exactly the compact mobile row the brief's rankings section describes,
 which running's original row happened not to violate only because its secondary text was short.
+
+## home dashboard
+
+`GET /dashboard/activity` (`domain/dashboard.ts`) is the one cross-category endpoint in the
+app - everything else scopes to a single category. It answers "what's been happening recently"
+across every category the user actually has access to (joined global + owned private), merged
+into one feed and sorted newest-first.
+
+Rather than one UNION query across three differently-shaped extension tables, it runs one query
+per category _type_ actually present (running/leetcode/generic) and merges the results in
+memory - simpler to read and test than reconciling column types across a SQL UNION, and cheap at
+this app's scale. It reuses `listMyCategories` for the access-control boundary (so "which
+categories can this user see" is answered in exactly one place) and a new
+`summarizeGenericEntry` helper pulled out of `genericEntries.ts` for formatting a generic value
+as a one-line summary ("3 bottles", "25 min") - the same formatting the per-category feed would
+use, not a second definition of it.
+
+The frontend's home page (`features/home/HomePage.tsx`) is this feed plus the "your categories"
+quick-links list already built in the app-shell PR.
 
 ## activation
 

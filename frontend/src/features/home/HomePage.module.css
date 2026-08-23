@@ -4,6 +4,16 @@
   margin: 0 0 1rem;
 }
 
+.sectionHeading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.section {
+  margin-bottom: 2rem;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -21,4 +31,33 @@
 
 .link:hover {
   background: var(--color-subtle-bg);
+}
+
+.activityList {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.activityRow {
+  padding: 0.7rem 0.9rem;
+}
+
+.activityRow + .activityRow {
+  border-top: 1px solid var(--color-border);
+}
+
+.activityCategory {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  margin-bottom: 0.15rem;
+}
+
+.activityDetail {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.activityName {
+  font-weight: 600;
 }

@@ -282,3 +282,19 @@ export function getLeetcodeGraph(
   const query = new URLSearchParams(params).toString();
   return request(`/categories/${categoryId}/leetcode/graph?${query}`);
 }
+
+export interface DashboardActivityDto {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  categoryKey: string | null;
+  userId: string;
+  displayName: string;
+  activityDate: string;
+  createdAt: string;
+  summary: string;
+}
+
+export function getDashboardActivity(): Promise<{ activity: DashboardActivityDto[] }> {
+  return request('/dashboard/activity');
+}

@@ -74,6 +74,25 @@ function extractValue(
   }
 }
 
+/** Human-readable one-liner for a generic entry, e.g. "3 bottles" or "25 min" - shared with the
+ * home dashboard's cross-category feed so it doesn't invent its own formatting rules. */
+export function summarizeGenericEntry(
+  category: { inputType: CategoryInputType; unit: string | null },
+  genericRow: Selectable<GenericEntriesTable>,
+): string {
+  const value = extractValue(category.inputType, genericRow);
+  switch (category.inputType) {
+    case 'number':
+      return category.unit ? `${value} ${category.unit}` : String(value);
+    case 'duration':
+      return `${Math.round((value as number) / 60)} min`;
+    case 'time':
+      return String(value);
+    case 'boolean':
+      return value ? 'done' : 'not done';
+  }
+}
+
 function mapEntry(
   entryRow: Selectable<EntriesTable>,
   genericRow: Selectable<GenericEntriesTable>,
