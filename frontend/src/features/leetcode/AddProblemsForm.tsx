@@ -39,7 +39,11 @@ export function AddProblemsForm({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      {error && <div className={styles.error}>{error}</div>}
+      {error && (
+        <div className={styles.error} role="alert">
+          {error}
+        </div>
+      )}
 
       <div className={styles.dateField}>
         <label className={styles.label} htmlFor="problems-date">

@@ -377,3 +377,44 @@ be in the future. Since no timezone is stored per user, "future" is checked gene
 24h ahead of the server's own UTC date) rather than against the server's exact current date -
 see the comment in `backend/src/lib/activityDate.ts` for why a tighter check would incorrectly
 reject a legitimate "today" entry from someone far enough east of UTC.
+
+## final QA pass
+
+Before calling v1 done, went back through everything already built with a specific checklist
+rather than re-reading each PR's own notes:
+
+- **authorization**: every route in `routes/*.ts` gates on `[app.authenticate,
+app.requireActivated]` except the two intentional exceptions - `/health` (no auth at all) and
+  `GET`/`PATCH /profile` (authenticate only, so an inactive user can still see their own status).
+  Every "current user" reference in every domain function traces back to
+  `request.authContext!.user.id`, never to a client-supplied id in a body or param - checked by
+  grepping for anywhere a `targetUserId`-style parameter is threaded through
+  (`genericMetrics.ts`, `leetcode.ts`, `running.ts`'s own-stats functions) and confirming the
+  route always passes the authenticated id for both "who's asking" and "whose stats", never
+  letting a client ask for someone else's.
+- **XSS / secrets**: no `dangerouslySetInnerHTML` anywhere; no `outline: none` suppressing focus
+  rings anywhere; no reference to the Supabase service role key anywhere in the codebase (it's
+  never needed - see [authentication](#authentication)).
+- **contrast**: the three accent colors against the app's white background all clear WCAG AA's
+  4.5:1 for normal text (green ~5.3:1, red ~5.3:1, yellow ~4.9:1) - checked by hand since nothing
+  in the app had verified this before.
+- **a real mobile layout bug**, found by actually testing a 320px-wide viewport (iPhone SE)
+  rather than assuming 390px+ coverage generalizes down: `RunForm`'s date+miles fields sat in a
+  flex row without `min-width: 0` on the flex item or `width: 100%` on the input, so the number
+  input's browser-default intrinsic width forced 52px of horizontal page overflow - the exact
+  "no accidental horizontal scrolling" failure the brief calls out. The same row-of-inputs
+  pattern appears in four other forms; checked each one individually rather than pattern-matching
+  the fix everywhere, since two of them (`AuthScreen`, `CreateCategoryForm`) turned out to
+  already be safe for a different reason (their fields are direct children of a `column`-direction
+  flex parent, which stretches them to full width by default) and didn't need touching.
+- **accessibility**: form error banners (six of them, across running/leetcode/generic/category-
+  creation/auth) had no `role="alert"`, so a screen reader user submitting an invalid form got no
+  announcement that anything had gone wrong - the text was visible but silent. Added `role="alert"`
+  to all six plus `role="status"` to the settings page's "saved." confirmation.
+- **empty/loading/error states**: spot-checked every list-rendering component
+  (rankings/feed/graph across running, leetcode, and generic categories) for all three states -
+  all were already handled per-component from when each was originally built, not deferred to
+  this pass.
+
+`npm run typecheck`, `npm run lint`, `npm run test` (68 backend + 15 frontend), and
+`npm run build` are all green as of this PR.

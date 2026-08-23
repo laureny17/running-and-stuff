@@ -36,7 +36,11 @@ export function RunForm({
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      {error && <div className={styles.error}>{error}</div>}
+      {error && (
+        <div className={styles.error} role="alert">
+          {error}
+        </div>
+      )}
       <div className={styles.row}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor="run-date">

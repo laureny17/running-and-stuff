@@ -66,7 +66,11 @@ export function AuthScreen() {
           {mode === 'sign-in' ? 'sign in to continue' : 'create an account'}
         </p>
 
-        {error && <div className={styles.error}>{error}</div>}
+        {error && (
+          <div className={styles.error} role="alert">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           {mode === 'sign-up' && (

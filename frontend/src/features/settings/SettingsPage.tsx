@@ -66,9 +66,15 @@ function DisplayNameForm({ currentName }: { currentName: string }) {
           save
         </button>
       </div>
-      {updateProfile.isSuccess && <p className={`${styles.hint} ${styles.savedHint}`}>saved.</p>}
+      {updateProfile.isSuccess && (
+        <p className={`${styles.hint} ${styles.savedHint}`} role="status">
+          saved.
+        </p>
+      )}
       {updateProfile.isError && (
-        <p className={`${styles.hint} ${styles.errorHint}`}>couldn't save. try again.</p>
+        <p className={`${styles.hint} ${styles.errorHint}`} role="alert">
+          couldn't save. try again.
+        </p>
       )}
     </form>
   );

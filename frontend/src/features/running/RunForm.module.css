@@ -22,6 +22,8 @@
   font-size: 1rem;
   background: var(--color-bg);
   color: inherit;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .row {
@@ -31,6 +33,10 @@
 
 .row .field {
   flex: 1 1 0;
+  /* without this, a flex item's automatic minimum width is its content's min-content size,
+     which for a number/date input can exceed the space actually available - the real bug this
+     was fixing overflowed the page by 52px on a 320px-wide viewport. */
+  min-width: 0;
 }
 
 .error {
