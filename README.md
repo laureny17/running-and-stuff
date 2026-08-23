@@ -295,6 +295,33 @@ number field labeled with the category's unit, a duration field in minutes (conv
 the stored seconds), a native time input, or a checkbox - selected once by `inputType` rather
 than four separate form components.
 
+## pwa
+
+`vite-plugin-pwa` (`frontend/vite.config.ts`) generates the manifest and service worker at
+build time - there's nothing to configure at runtime. `registerSW({ immediate: true })` in
+`main.tsx` opts into `autoUpdate`: a new deploy's service worker takes over silently on next
+load rather than showing an in-app "update available" prompt, the right tradeoff for a small
+friend group over a public app where surprising someone mid-session matters more.
+
+The service worker precaches only the built app shell (JS/CSS/HTML/icons) - it has no knowledge
+of the API's origin and no `runtimeCaching` rules for it, so app data is never served stale from
+cache. This was verified for real rather than assumed: built the app, served it with `vite
+preview`, confirmed the manifest is fetchable, the service worker reaches `activated` state, and
+
+- the actual point of a PWA's offline story - that reloading with the network fully disabled
+  still renders the app shell instead of a browser error page (an API call would still fail
+  offline, correctly, since nothing here claims to work without a network).
+
+Icons (`frontend/public/icons/`) are generated from `frontend/icon-source.svg` (a plain
+black-square-and-glyph design matching the app's own black/white palette) via `sharp` - see the
+git history for the one-off generation script if the source ever needs to change; regenerate at
+192/512/512-maskable/180 (apple-touch-icon)/32 (favicon) if it does.
+
+Mobile chrome accounts for iOS's notch/home-indicator safe areas (`viewport-fit=cover` +
+`env(safe-area-inset-*)` in the sticky mobile header and the hamburger menu overlay) - both use
+`box-sizing: content-box` deliberately, since the app's usual `border-box` reset would let a
+real device's safe-area padding shrink the 52px icon row instead of adding space above it.
+
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly

@@ -3,12 +3,18 @@
   align-items: center;
   justify-content: space-between;
   height: 52px;
-  padding: 0 0.5rem;
+  /* env(safe-area-inset-*) keeps the header clear of a notch/status bar when installed
+     standalone on iOS (viewport-fit=cover opts into this; it's a 0px no-op elsewhere). */
+  padding: env(safe-area-inset-top) max(0.5rem, env(safe-area-inset-right)) 0
+    max(0.5rem, env(safe-area-inset-left));
   border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
   background: var(--color-bg);
   z-index: 10;
+  /* content-box (overriding the app's usual border-box reset) so the safe-area padding adds
+     extra height for the notch/status bar instead of shrinking the 52px icon row to fit under it. */
+  box-sizing: content-box;
 }
 
 @media (min-width: 768px) {
