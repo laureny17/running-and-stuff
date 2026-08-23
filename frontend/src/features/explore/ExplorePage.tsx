@@ -18,6 +18,7 @@ export function ExplorePage() {
   const joinMutation = useJoinCategory();
   const leaveMutation = useLeaveCategory();
   const [createOpen, setCreateOpen] = useState(false);
+  const membershipError = joinMutation.isError || leaveMutation.isError;
 
   const pendingId = joinMutation.isPending
     ? joinMutation.variables
@@ -31,6 +32,11 @@ export function ExplorePage() {
 
       {isPending && <LoadingState />}
       {isError && <EmptyState text="couldn't load categories. try refreshing." />}
+      {membershipError && (
+        <p className={styles.error} role="alert">
+          couldn't update that category. try again.
+        </p>
+      )}
 
       {categories && categories.length === 0 && <EmptyState text="no categories to explore yet." />}
 
@@ -48,11 +54,15 @@ export function ExplorePage() {
                 type="button"
                 className={`${styles.joinButton} ${category.joined ? styles.joinedButton : ''}`}
                 disabled={pendingId === category.id}
-                onClick={() =>
-                  category.joined
-                    ? leaveMutation.mutate(category.id)
-                    : joinMutation.mutate(category.id)
-                }
+                onClick={() => {
+                  joinMutation.reset();
+                  leaveMutation.reset();
+                  if (category.joined) {
+                    leaveMutation.mutate(category.id);
+                  } else {
+                    joinMutation.mutate(category.id);
+                  }
+                }}
               >
                 {category.joined ? 'joined' : 'join'}
               </button>

@@ -38,6 +38,27 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  // fastify's default json parser throws FST_ERR_CTP_EMPTY_JSON_BODY for a request that
+  // declares content-type: application/json but sends no body - a real, if arguably
+  // over-strict, client mistake (ours included: join/leave/delete-entry sent that header
+  // unconditionally). Treat an empty body as "no body" instead of a parse error, for any
+  // client that makes the same mistake.
+  app.addContentTypeParser(
+    'application/json',
+    { parseAs: 'string' },
+    (_request, body: string, done) => {
+      if (body.length === 0) {
+        done(null, undefined);
+        return;
+      }
+      try {
+        done(null, JSON.parse(body));
+      } catch (error) {
+        done(error as Error, undefined);
+      }
+    },
+  );
+
   app.register(cors, {
     origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
   });

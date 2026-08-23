@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/useAuth.js';
 import { AuthScreen } from './features/auth/AuthScreen.js';
@@ -29,7 +29,7 @@ const CategoryPage = lazy(() =>
 );
 
 function App() {
-  const { session, loading: authLoading } = useAuth();
+  const { session, loading: authLoading, signOut } = useAuth();
   const profileQuery = useProfile();
 
   if (authLoading) {
@@ -45,7 +45,28 @@ function App() {
   }
 
   if (profileQuery.isError) {
-    return <CenteredMessage text="couldn't load your profile. try refreshing." />;
+    return (
+      <CenteredMessage
+        text="couldn't load your profile."
+        action={
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            style={{
+              border: '1px solid var(--color-border)',
+              background: 'var(--color-subtle-bg)',
+              color: 'var(--color-fg)',
+              borderRadius: 8,
+              padding: '0.75rem 1rem',
+              font: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            sign out and start over
+          </button>
+        }
+      />
+    );
   }
 
   const profile = profileQuery.data;
@@ -112,18 +133,21 @@ function App() {
   );
 }
 
-function CenteredMessage({ text }: { text: string }) {
+function CenteredMessage({ text, action }: { text: string; action?: ReactNode }) {
   return (
     <div
       style={{
         minHeight: '100svh',
         display: 'flex',
+        flexDirection: 'column',
+        gap: '1rem',
         alignItems: 'center',
         justifyContent: 'center',
         color: 'var(--color-muted)',
       }}
     >
-      {text}
+      <p style={{ margin: 0 }}>{text}</p>
+      {action}
     </div>
   );
 }

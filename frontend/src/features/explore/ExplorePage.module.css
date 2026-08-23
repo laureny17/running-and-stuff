@@ -35,6 +35,15 @@
   margin: 0;
 }
 
+.error {
+  background: var(--color-red-bg);
+  color: var(--color-red);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
 .joinButton {
   flex: 0 0 auto;
   border-radius: var(--radius);

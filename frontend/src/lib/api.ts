@@ -17,7 +17,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${env.apiUrl}${path}`, {
     ...init,
     headers: {
-      'content-type': 'application/json',
+      // only set content-type when there's actually a body - fastify's default JSON body
+      // parser throws FST_ERR_CTP_EMPTY_JSON_BODY for a bodyless request that still declares
+      // application/json, which broke every bodyless call (join/leave/delete-entry) with a 400
+      // before auth even ran. Real HTTP requests trigger fastify's content-type parser this
+      // way; app.inject() in tests doesn't, which is how this got past every earlier test.
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
