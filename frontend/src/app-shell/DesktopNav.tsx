@@ -27,7 +27,7 @@ export function DesktopNav() {
   return (
     <nav className={styles.bar} aria-label="primary">
       <NavLink to="/" className={styles.brand}>
-        running & stuff
+        home
       </NavLink>
 
       <div className={styles.itemsContainer} ref={containerRef}>

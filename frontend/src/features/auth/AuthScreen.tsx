@@ -61,7 +61,7 @@ export function AuthScreen() {
   return (
     <div className={styles.wrap}>
       <div className={styles.card}>
-        <h1 className={styles.title}>running & stuff</h1>
+        <h1 className={styles.title}>home</h1>
         <p className={styles.subtitle}>
           {mode === 'sign-in' ? 'sign in to continue' : 'create an account'}
         </p>
