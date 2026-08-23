@@ -40,8 +40,25 @@ npm run dev
 
 This starts the backend on `http://localhost:3001` and the frontend on `http://localhost:5173`.
 
-Supabase project setup and auth environment variables will be documented here once the auth PR
-lands (see the PR history — this is being built incrementally).
+### supabase project setup
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Project Settings → API: copy the project URL and the `anon` `public` key into
+   `frontend/.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and into `backend/.env`
+   (`SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+3. Project Settings → Database → Connection string: copy the direct connection string (not the
+   pooled one) into `database/.env` and `backend/.env` as `DATABASE_URL`. Use a role that can
+   create tables and reference the `auth` schema (Supabase's default `postgres` role).
+4. Run `npm run migrate`. This creates the schema and a trigger that provisions a `profiles` row
+   the moment someone signs up (see [schema overview](#schema-overview)).
+5. Email/password sign-up is enabled by default in Supabase Auth - no extra config needed for
+   local development. Disable "confirm email" under Authentication → Providers → Email if you
+   don't want to wire up email delivery while developing locally.
+
+The backend never uses the Supabase **service role** key - it doesn't need it. It verifies user
+access tokens via the public anon key (`supabase.auth.getUser(token)`) and does all actual data
+access through its own direct Postgres connection, which bypasses RLS on its own terms rather
+than through Supabase's PostgREST/RLS layer.
 
 ## database
 
@@ -77,6 +94,11 @@ role) — not the pooled/PostgREST connection.
   number/duration/time/boolean value). This keeps `entries` stable as new category types are
   added later, and avoids forcing everything into an opaque JSON blob.
 
+All app tables have row-level security enabled with no policies, as defense in depth (the app
+never reads them through Supabase's PostgREST/RLS layer, only through the backend's direct
+Postgres connection). A `handle_new_user` trigger on `auth.users` creates the matching
+`profiles` row on signup, reading the display name out of the signup call's user metadata.
+
 ## scripts
 
 Run from the repo root; each fans out to both workspaces.
@@ -86,7 +108,7 @@ npm run dev         # start backend + frontend in dev mode
 npm run build        # production build of both workspaces
 npm run lint         # lint both workspaces
 npm run typecheck    # typecheck both workspaces
-npm run test         # run backend tests
+npm run test         # run backend and frontend tests
 npm run format        # format the repo with prettier
 npm run format:check # check formatting without writing
 ```
@@ -97,11 +119,23 @@ Each workspace has its own `.env.example` documenting what it needs. As a rule:
 
 - anything prefixed `VITE_` is bundled into the frontend build and is safe to expose in the
   browser (e.g. the Supabase URL and anon key).
-- backend secrets (database credentials, the Supabase **service role** key) live only in
-  `backend/.env` and are never sent to the frontend.
+- `backend/.env`'s `DATABASE_URL` is the one real secret in this app (it's a full Postgres
+  connection string) and is never sent to the frontend.
+
+## authentication
+
+The frontend talks to Supabase Auth directly (`@supabase/supabase-js`) for sign-up, sign-in,
+sign-out, and session/token refresh - the backend is never in that loop. Every backend request
+that needs a user instead sends the current session's access token as `Authorization: Bearer
+<token>`; the backend verifies it against Supabase (`auth.getUser`) and looks up the matching
+`profiles` row itself. See `backend/src/domain/auth.ts` for the (unit-tested) gate logic and
+`backend/src/plugins/auth.ts` for how it's wired into routes as `app.authenticate` /
+`app.requireActivated` preHandlers.
 
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly
 in the database once they recognize the person signing up — there's no self-serve approval flow.
-This is enforced server-side on every protected API request, not just hidden in the UI.
+This is enforced server-side on every protected API request (see `requireActivated` above), not
+just hidden in the UI. `GET /profile` is the one exception - it only requires authentication, not
+activation, so a signed-in-but-inactive user can still see their own "awaiting activation" state.

@@ -6,10 +6,23 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import type { Kysely } from 'kysely';
 import { env } from './env.js';
+import { createDb } from './db/client.js';
+import type { Database } from './db/schema.js';
+import { createSupabaseServerClient } from './lib/supabase.js';
+import { fetchProfileById } from './domain/profiles.js';
+import type { VerifyToken } from './domain/auth.js';
+import { registerAuthPlugin } from './plugins/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { profileRoutes } from './routes/profile.js';
 
-export function buildApp(): FastifyInstance {
+export interface BuildAppOptions {
+  db?: Kysely<Database>;
+  verifyToken?: VerifyToken;
+}
+
+export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger: {
       level: env.NODE_ENV === 'test' ? 'silent' : 'info',
@@ -45,7 +58,27 @@ export function buildApp(): FastifyInstance {
     reply.status(statusCode).send({ error: error.message });
   });
 
+  const db = options.db ?? createDb();
+  const verifyToken: VerifyToken = options.verifyToken ?? createDefaultVerifyToken();
+
+  registerAuthPlugin(app, {
+    verifyToken,
+    fetchProfile: (userId) => fetchProfileById(db, userId),
+  });
+
   app.register(healthRoutes);
+  profileRoutes(app, db);
 
   return app;
+}
+
+function createDefaultVerifyToken(): VerifyToken {
+  const supabase = createSupabaseServerClient();
+  return async (token) => {
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data.user) {
+      return null;
+    }
+    return { id: data.user.id, email: data.user.email ?? null };
+  };
 }
