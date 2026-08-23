@@ -33,13 +33,49 @@ Requires Node.js 20+.
 npm install
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
+cp database/.env.example database/.env
+npm run migrate
 npm run dev
 ```
 
 This starts the backend on `http://localhost:3001` and the frontend on `http://localhost:5173`.
 
-Supabase project setup, environment variables for auth/database, and migrations will be
-documented here as those pieces land (see the PR history — this is being built incrementally).
+Supabase project setup and auth environment variables will be documented here once the auth PR
+lands (see the PR history — this is being built incrementally).
+
+## database
+
+Schema changes are plain SQL migrations under `database/migrations/`, applied by a small
+custom runner (`database/src/migrate.ts`) rather than through the Supabase dashboard.
+
+```bash
+npm run migrate            # apply all pending migrations
+npm run migrate:down       # revert the most recently applied migration
+npm run migrate:status     # show applied vs. pending migrations
+npm run migrate:create -- add_something   # scaffold a new NNNN_add_something.{up,down}.sql pair
+```
+
+`DATABASE_URL` (in `database/.env`) should point at a direct Postgres connection using a role
+that can create tables and reference the `auth` schema (e.g. Supabase's default `postgres`
+role) — not the pooled/PostgREST connection.
+
+### schema overview
+
+- **profiles** — one row per Supabase auth user (`profiles.id` references `auth.users.id`);
+  holds `display_name` and the `activated` gate. No auth secrets live here.
+- **categories** — a shared or personal tracker. `type` (`running` / `leetcode` / `generic`)
+  selects specialized behavior; `key` is a stable slug (`running`, `leetcode`) for the built-in
+  categories seeded by migration `0008`, so the frontend never hard-codes a category id.
+  `visibility` (`global` / `private`) controls Explore listing and leaderboard visibility.
+- **category_memberships** — explicit join records for global categories. Private categories
+  don't use this table; access is just `categories.created_by = current user`.
+- **entries** — the base row for every logged activity: `category_id`, `user_id`,
+  `activity_date`, `created_at`/`updated_at`. Entries are independent events — multiple entries
+  per category per day are expected and never collapsed into a daily row.
+- **running_entries / leetcode_entries / generic_entries** — 1:1 extension tables keyed by
+  `entry_id`, holding the category-specific fields (mileage; difficulty/number/name;
+  number/duration/time/boolean value). This keeps `entries` stable as new category types are
+  added later, and avoids forcing everything into an opaque JSON blob.
 
 ## scripts
 
