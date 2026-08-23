@@ -175,6 +175,35 @@ category pages are placeholders here - their real trackers land in later PRs - b
 resolve real category data (`GET /categories/:id`) so the page for a category you've created
 shows its actual name today.
 
+## running
+
+Running is a built-in specialized category (`domain/running.ts`, `routes/running.ts`) - it
+doesn't go through the generic entry system, but shares `assertCategoryReadableBy` /
+`assertCategoryWritableBy` with it. Routes live at `/categories/:id/running-entries` (CRUD +
+feed) and `/categories/:id/running/{rankings,stats,graph}`.
+
+- **rankings** default to run count (`?metric=runs`, or `miles`); both totals come from one
+  aggregate query per request, sorted in JS by the requested metric - so "total miles" can never
+  drift between the rankings view and anywhere else that needs it.
+- **the graph** (`/running/graph?metric=&view=&range=`) zero-fills every day in the selected
+  range for every activated user who has ever logged a run in the category (not just users
+  active within that specific window - someone quiet for the last 7 days still shows a flat
+  line, not a missing one). `cumulative` resets to 0 at the start of the selected range, not at
+  account creation - i.e. it's "cumulative within this window", which is what picking a range
+  filter implies. Date-range math lives in `backend/src/lib/dateRange.ts`, anchored on the
+  server's own UTC date so every viewer sees the same window edges.
+- **editing/deleting** a run only checks that entry's own `user_id`, independent of current
+  category membership - leaving running doesn't take away your ability to fix a past entry.
+- the frontend (`frontend/src/features/running/`) follows the brief's section order exactly:
+  summary, rankings, graph, recent activity, add run. `MultiUserLineChart` (in `components/`,
+  not `features/running/`) is the first genuinely shared piece of chart infrastructure - it
+  takes `{dates, series}` and nothing running-specific, so LeetCode's graphs can reuse it
+  directly instead of duplicating chart setup.
+- chart line colors are assigned deterministically per user id (`lib/chartColors.ts`) so the
+  same person is always the same color, without needing to persist anything.
+- `RunningPage` (and its recharts dependency, by far the app's heaviest) is route-split with
+  `React.lazy` - visiting `/` or `/explore` never downloads the charting library.
+
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly

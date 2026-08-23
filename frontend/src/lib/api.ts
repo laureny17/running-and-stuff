@@ -99,3 +99,88 @@ export function joinCategory(categoryId: string): Promise<void> {
 export function leaveCategory(categoryId: string): Promise<void> {
   return request(`/categories/${categoryId}/membership`, { method: 'DELETE' });
 }
+
+export interface RunningEntryDto {
+  id: string;
+  categoryId: string;
+  userId: string;
+  displayName: string;
+  activityDate: string;
+  createdAt: string;
+  updatedAt: string;
+  distanceMiles: number;
+}
+
+export function getRunningEntries(categoryId: string): Promise<{ entries: RunningEntryDto[] }> {
+  return request(`/categories/${categoryId}/running-entries`);
+}
+
+export function createRunningEntry(
+  categoryId: string,
+  body: { activityDate: string; distanceMiles: number },
+): Promise<{ entry: RunningEntryDto }> {
+  return request(`/categories/${categoryId}/running-entries`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateRunningEntry(
+  categoryId: string,
+  entryId: string,
+  body: Partial<{ activityDate: string; distanceMiles: number }>,
+): Promise<{ entry: RunningEntryDto }> {
+  return request(`/categories/${categoryId}/running-entries/${entryId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteRunningEntry(categoryId: string, entryId: string): Promise<void> {
+  return request(`/categories/${categoryId}/running-entries/${entryId}`, { method: 'DELETE' });
+}
+
+export type RunningRankingMetric = 'runs' | 'miles';
+
+export interface RunningRankingDto {
+  userId: string;
+  displayName: string;
+  runCount: number;
+  totalMiles: number;
+  averageMiles: number;
+  longestRun: number;
+}
+
+export function getRunningRankings(
+  categoryId: string,
+  metric: RunningRankingMetric,
+): Promise<{ rankings: RunningRankingDto[] }> {
+  return request(`/categories/${categoryId}/running/rankings?metric=${metric}`);
+}
+
+export interface RunningStatsDto {
+  totalRuns: number;
+  totalMiles: number;
+  averageMiles: number;
+  longestRun: number;
+}
+
+export function getRunningStats(categoryId: string): Promise<{ stats: RunningStatsDto }> {
+  return request(`/categories/${categoryId}/running/stats`);
+}
+
+export type GraphRange = '7d' | '30d' | '90d' | 'all';
+export type GraphView = 'daily' | 'cumulative';
+
+export interface RunningGraphDto {
+  dates: string[];
+  series: { userId: string; displayName: string; values: number[] }[];
+}
+
+export function getRunningGraph(
+  categoryId: string,
+  params: { metric: RunningRankingMetric; view: GraphView; range: GraphRange },
+): Promise<RunningGraphDto> {
+  const query = new URLSearchParams(params).toString();
+  return request(`/categories/${categoryId}/running/graph?${query}`);
+}

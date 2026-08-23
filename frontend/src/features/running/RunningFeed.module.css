@@ -1,0 +1,66 @@
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.heading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.detail {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.actionButton {
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  background: var(--color-subtle-bg);
+}
+
+.deleteButton {
+  color: var(--color-red);
+  border-color: transparent;
+  background: var(--color-red-bg);
+}

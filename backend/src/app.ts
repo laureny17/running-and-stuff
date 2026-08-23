@@ -18,6 +18,7 @@ import { healthRoutes } from './routes/health.js';
 import { profileRoutes } from './routes/profile.js';
 import { categoryRoutes } from './routes/categories.js';
 import { entryRoutes } from './routes/entries.js';
+import { runningRoutes } from './routes/running.js';
 
 export interface BuildAppOptions {
   db?: Kysely<Database>;
@@ -72,6 +73,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   profileRoutes(app, db);
   categoryRoutes(app, db);
   entryRoutes(app, db);
+  runningRoutes(app, db);
 
   return app;
 }
