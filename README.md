@@ -10,7 +10,7 @@ mobile-first PWA with a desktop view too.
 running-and-stuff/
   frontend/   react + vite + typescript (ui, PWA)
   backend/    fastify + typescript (api, auth verification, business logic)
-  database/   postgres migrations + seed data (added in a later PR)
+  database/   postgres migrations + seed data
 ```
 
 - **frontend** owns UI, client state, forms, charts, and device-local date/timezone detection.
@@ -27,18 +27,27 @@ postgres directly and never sees the Supabase service role key.
 
 ## local development
 
-Requires Node.js 20+.
+Requires Node.js 20+ and Docker (for a local Postgres - see below; not needed if you point
+straight at a Supabase project instead).
 
 ```bash
 npm install
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
 cp database/.env.example database/.env
+docker compose up -d   # local postgres, for dev/testing without a supabase project
 npm run migrate
 npm run dev
 ```
 
 This starts the backend on `http://localhost:3001` and the frontend on `http://localhost:5173`.
+
+The `.env.example` defaults already point at the docker-compose database
+(`postgres://postgres:password@localhost:5434/postgres` - port 5434, not 5432, so it doesn't
+collide with a Postgres you might already have installed locally). `docker-compose.yml` also
+seeds a minimal stub of Supabase's `auth` schema (just enough of `auth.users` for the
+migrations' foreign key and trigger to work) - point `DATABASE_URL` at a real Supabase project
+instead (see below) once you need real authentication to work end to end.
 
 ### supabase project setup
 
@@ -113,6 +122,17 @@ npm run format        # format the repo with prettier
 npm run format:check # check formatting without writing
 ```
 
+## testing
+
+`npm run test` runs both workspaces' vitest suites. Most backend tests are pure unit tests
+(domain logic with stubbed dependencies, HTTP-layer tests via `app.inject` with an injected fake
+db) and always run. Domain tests that need real relational queries (joins, constraints) run as
+integration tests against an actual migrated Postgres instead of a mock - see
+`backend/src/domain/categories.test.ts` and the `backend/src/test/testDb.ts` helpers. They
+auto-skip with a console warning if `docker compose up -d && npm run migrate` hasn't been run,
+so `npm test` still passes cleanly without Docker; run those two commands first to get full
+coverage locally.
+
 ## environment variables
 
 Each workspace has its own `.env.example` documenting what it needs. As a rule:
@@ -139,3 +159,24 @@ in the database once they recognize the person signing up — there's no self-se
 This is enforced server-side on every protected API request (see `requireActivated` above), not
 just hidden in the UI. `GET /profile` is the one exception - it only requires authentication, not
 activation, so a signed-in-but-inactive user can still see their own "awaiting activation" state.
+Every category/entry endpoint requires activation.
+
+## categories and membership
+
+- `GET /explore` — global categories only, with `joined` and `memberCount` for the current user.
+  Private categories can never appear here.
+- `GET /categories` — categories the current user actually has access to: global categories
+  they've joined, plus private categories they created.
+- `POST /categories` — create a category (always `type: "generic"` - running/leetcode are the
+  only specialized types and are seeded, not user-creatable). Creating a global category
+  auto-joins the creator; a private category has no membership row at all - access is just
+  `created_by = current user`.
+- `GET /categories/:id` — a private category owned by someone else comes back as `404`, not
+  `403`, so its existence isn't confirmed to non-owners.
+- `POST` / `DELETE /categories/:id/membership` — join / leave a global category. Both are
+  idempotent (joining twice or leaving when not a member just succeeds) and joining a private
+  category is rejected with `400`. Leaving never deletes the user's entries in that category -
+  they remain as historical data.
+
+This logic lives in `backend/src/domain/categories.ts` and is covered by integration tests in
+`categories.test.ts` that run against a real (migrated) Postgres - see [testing](#testing).
