@@ -180,3 +180,30 @@ Every category/entry endpoint requires activation.
 
 This logic lives in `backend/src/domain/categories.ts` and is covered by integration tests in
 `categories.test.ts` that run against a real (migrated) Postgres - see [testing](#testing).
+
+## entries
+
+The fundamental unit of tracking is an independent entry, not a daily aggregate - a user can log
+several entries in the same category on the same `activityDate`, and they stay separate rows
+all the way down (see the [schema overview](#schema-overview)).
+
+`backend/src/domain/genericEntries.ts` implements the full CRUD + list cycle for generic
+categories (number/duration/time/boolean), via `/categories/:id/entries` (`GET`/`POST`) and
+`/categories/:id/entries/:entryId` (`PATCH`/`DELETE`). Running and LeetCode will get their own
+domain modules with their own specialized validation (mileage; difficulty/number/name +
+duplicate detection) added to the same route file in their own PRs, rather than being force-fit
+into the generic system - but they share the access-control helpers this PR introduced:
+
+- `assertCategoryReadableBy` (in `domain/categories.ts`) - private category → 404 for
+  non-owners; global category → readable by any activated user, joined or not.
+- `assertCategoryWritableBy` - same, but a global category also requires active membership
+  before you can add an entry to it.
+- Editing/deleting an entry only ever checks that entry's own `user_id` against the requester -
+  deliberately independent of current category membership, so leaving a category never revokes
+  your ability to manage your own historical entries in it.
+
+Dates: `activityDate` must be a real calendar date (validated, not just regex-shaped) and can't
+be in the future. Since no timezone is stored per user, "future" is checked generously (up to
+24h ahead of the server's own UTC date) rather than against the server's exact current date -
+see the comment in `backend/src/lib/activityDate.ts` for why a tighter check would incorrectly
+reject a legitimate "today" entry from someone far enough east of UTC.

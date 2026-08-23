@@ -17,6 +17,7 @@ import { registerAuthPlugin } from './plugins/auth.js';
 import { healthRoutes } from './routes/health.js';
 import { profileRoutes } from './routes/profile.js';
 import { categoryRoutes } from './routes/categories.js';
+import { entryRoutes } from './routes/entries.js';
 
 export interface BuildAppOptions {
   db?: Kysely<Database>;
@@ -70,6 +71,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.register(healthRoutes);
   profileRoutes(app, db);
   categoryRoutes(app, db);
+  entryRoutes(app, db);
 
   return app;
 }

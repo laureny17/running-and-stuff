@@ -122,12 +122,16 @@ export async function listMyCategories(db: Kysely<Database>, userId: string): Pr
   return rows.map(mapCategory);
 }
 
-/** Throws NotFoundError for a private category the user doesn't own, to avoid confirming it exists. */
-export async function getCategoryById(
+/**
+ * Fetches a category, throwing NotFoundError for a private category the user doesn't own -
+ * rather than a Forbidden - so its existence is never confirmed to non-owners. Shared by every
+ * domain module that touches a category (categories, entries, and later running/leetcode).
+ */
+export async function assertCategoryReadableBy(
   db: Kysely<Database>,
   userId: string,
   categoryId: string,
-): Promise<CategoryDetail> {
+): Promise<Selectable<CategoriesTable>> {
   const row = await db
     .selectFrom('categories')
     .selectAll()
@@ -137,6 +141,40 @@ export async function getCategoryById(
   if (!row || (row.visibility === 'private' && row.created_by !== userId)) {
     throw new NotFoundError('category not found');
   }
+
+  return row;
+}
+
+/** Like assertCategoryReadableBy, but a global category also requires active membership. */
+export async function assertCategoryWritableBy(
+  db: Kysely<Database>,
+  userId: string,
+  categoryId: string,
+): Promise<Selectable<CategoriesTable>> {
+  const category = await assertCategoryReadableBy(db, userId, categoryId);
+
+  if (category.visibility === 'global') {
+    const membership = await db
+      .selectFrom('category_memberships')
+      .select('id')
+      .where('category_id', '=', categoryId)
+      .where('user_id', '=', userId)
+      .executeTakeFirst();
+
+    if (!membership) {
+      throw new BadRequestError('join this category before adding activity to it');
+    }
+  }
+
+  return category;
+}
+
+export async function getCategoryById(
+  db: Kysely<Database>,
+  userId: string,
+  categoryId: string,
+): Promise<CategoryDetail> {
+  const row = await assertCategoryReadableBy(db, userId, categoryId);
 
   if (row.visibility === 'private') {
     return { ...mapCategory(row), joined: false, memberCount: null };
