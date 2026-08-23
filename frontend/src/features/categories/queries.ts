@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createCategory,
   getCategory,
   getExploreCategories,
   getMyCategories,
   joinCategory,
   leaveCategory,
+  type CreateCategoryInput,
 } from '../../lib/api.js';
 
 export const exploreQueryKey = ['explore'] as const;
@@ -36,6 +38,17 @@ export function useJoinCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (categoryId: string) => joinCategory(categoryId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: exploreQueryKey });
+      queryClient.invalidateQueries({ queryKey: myCategoriesQueryKey });
+    },
+  });
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateCategoryInput) => createCategory(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: exploreQueryKey });
       queryClient.invalidateQueries({ queryKey: myCategoriesQueryKey });

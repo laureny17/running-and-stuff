@@ -100,6 +100,93 @@ export function leaveCategory(categoryId: string): Promise<void> {
   return request(`/categories/${categoryId}/membership`, { method: 'DELETE' });
 }
 
+export type CreateCategoryInput =
+  | { name: string; visibility: CategoryVisibility; inputType: 'number'; unit: string }
+  | { name: string; visibility: CategoryVisibility; inputType: 'duration'; unit: string }
+  | { name: string; visibility: CategoryVisibility; inputType: 'time' }
+  | { name: string; visibility: CategoryVisibility; inputType: 'boolean' };
+
+export function createCategory(body: CreateCategoryInput): Promise<{ category: CategoryDto }> {
+  return request('/categories', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export interface GenericEntryDto {
+  id: string;
+  categoryId: string;
+  userId: string;
+  displayName: string;
+  activityDate: string;
+  createdAt: string;
+  updatedAt: string;
+  value: number | string | boolean;
+}
+
+export function getGenericEntries(categoryId: string): Promise<{ entries: GenericEntryDto[] }> {
+  return request(`/categories/${categoryId}/entries`);
+}
+
+export function createGenericEntry(
+  categoryId: string,
+  body: { activityDate: string; value: number | string | boolean },
+): Promise<{ entry: GenericEntryDto }> {
+  return request(`/categories/${categoryId}/entries`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateGenericEntry(
+  categoryId: string,
+  entryId: string,
+  body: Partial<{ activityDate: string; value: number | string | boolean }>,
+): Promise<{ entry: GenericEntryDto }> {
+  return request(`/categories/${categoryId}/entries/${entryId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteGenericEntry(categoryId: string, entryId: string): Promise<void> {
+  return request(`/categories/${categoryId}/entries/${entryId}`, { method: 'DELETE' });
+}
+
+export interface GenericStatsDto {
+  count: number;
+  total: number | null;
+  average: number | null;
+  averagePerActiveDay: number | null;
+  completedCount: number | null;
+  completionPercentage: number | null;
+}
+
+export function getGenericStats(categoryId: string): Promise<{ stats: GenericStatsDto }> {
+  return request(`/categories/${categoryId}/generic/stats`);
+}
+
+export interface GenericRankingDto extends GenericStatsDto {
+  userId: string;
+  displayName: string;
+}
+
+export function getGenericRankings(
+  categoryId: string,
+): Promise<{ rankings: GenericRankingDto[] | null }> {
+  return request(`/categories/${categoryId}/generic/rankings`);
+}
+
+export interface GenericGraphDto {
+  dates: string[];
+  series: { userId: string; displayName: string; values: number[] }[];
+}
+
+export function getGenericGraph(
+  categoryId: string,
+  params: { view: GraphView; range: GraphRange },
+): Promise<{ graph: GenericGraphDto | null }> {
+  const query = new URLSearchParams(params).toString();
+  return request(`/categories/${categoryId}/generic/graph?${query}`);
+}
+
 export interface RunningEntryDto {
   id: string;
   categoryId: string;

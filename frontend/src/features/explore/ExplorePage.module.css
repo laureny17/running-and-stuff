@@ -61,3 +61,20 @@
   background: var(--color-green-bg);
   color: var(--color-green);
 }
+
+.createButton {
+  margin-top: 1.25rem;
+  width: 100%;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.createButton:hover {
+  color: var(--color-fg);
+  border-color: var(--color-fg);
+}

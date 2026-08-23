@@ -261,6 +261,40 @@ use, not a second definition of it.
 The frontend's home page (`features/home/HomePage.tsx`) is this feed plus the "your categories"
 quick-links list already built in the app-shell PR.
 
+## custom categories
+
+Creating a category (Explore's "+ create category") always produces `type: "generic"` -
+running/leetcode are seeded built-ins, never user-creatable. The generic tracker page
+(`features/category/CategoryPage.tsx`) reuses the PR5 entry endpoints for CRUD, plus a new
+`domain/genericMetrics.ts` for stats/rankings/graphs generated from the category's `inputType`
+rather than a user-defined formula, per the brief:
+
+- **number/duration**: total, average per entry, average per active day, count. (Average per
+  active day divides by distinct `activity_date` count, not entry count - two waters logged on
+  the same day count as one active day, matching running's identical distinction.)
+- **boolean**: completed count, completion percentage, count.
+- **time**: count only - no invented aggregate like "total time". Both `getGenericRankings` and
+  `getGenericGraphData` return `null` for time categories, and the frontend hides those sections
+  entirely rather than rendering an empty chart.
+
+Rankings only render for **global** categories - a private category's "ranking" would just be
+one person, so the frontend skips the section outright rather than showing a list of one (the
+backend doesn't special-case this; it happily ranks a private category's sole member if asked,
+same as it would for a group of one in real life - the frontend's "global only" check is what
+actually withholds the section). The graph is shared with running/leetcode's
+`MultiUserLineChart` unchanged.
+
+One real bug surfaced writing the boolean metrics: Postgres has no `sum(boolean)`, so summing
+`boolean_value` directly (as an early draft did) threw at query time rather than failing to
+typecheck - caught by running the integration tests against real Postgres, not by TypeScript.
+Fixed the same way `leetcode.ts` already handled per-difficulty counts: `sum(case when
+boolean_value then 1 else 0 end)`.
+
+`GenericEntryForm` (`features/category/`) is the one input UI that actually varies by type: a
+number field labeled with the category's unit, a duration field in minutes (converted to/from
+the stored seconds), a native time input, or a checkbox - selected once by `inputType` rather
+than four separate form components.
+
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly

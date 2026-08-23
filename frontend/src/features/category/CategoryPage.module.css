@@ -1,0 +1,48 @@
+.heading {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+
+.sectionHeading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.joinBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.joinText {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.joinButton {
+  flex: 0 0 auto;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.9rem;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.joinButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
