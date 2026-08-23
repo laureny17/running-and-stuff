@@ -16,6 +16,7 @@ export function DesktopNav() {
   const items: NavItem[] = [
     { to: '/running', label: 'running' },
     { to: '/leetcode', label: 'leetcode' },
+    { to: '/explore', label: 'explore' },
     ...customCategories.map((c) => ({ to: `/categories/${c.id}`, label: c.name })),
   ];
 
