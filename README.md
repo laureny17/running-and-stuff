@@ -204,6 +204,37 @@ feed) and `/categories/:id/running/{rankings,stats,graph}`.
 - `RunningPage` (and its recharts dependency, by far the app's heaviest) is route-split with
   `React.lazy` - visiting `/` or `/explore` never downloads the charting library.
 
+## leetcode
+
+The second specialized category (`domain/leetcode.ts`, `routes/leetcode.ts`), sharing the same
+access-control helpers and range/graph math as running rather than duplicating them. Two
+differences from running drove real design decisions:
+
+- **adding is a batch operation**: `POST /categories/:id/leetcode-entries` takes one
+  `activityDate` plus an array of problems and creates each as its own independent entry in one
+  transaction, so logging five problems from one contest is one request, not five.
+- **duplicate problem numbers are allowed and marked, but still count**: identity is the
+  `(user, problem_number)` pair, never the name (names can have typos or translated variants).
+  Whichever entry for a given number was created first is "the original"; every later one for
+  that same user+number is flagged `isDuplicate: true` (via a `row_number() over (partition by
+user_id, problem_number order by created_at)` window function in the feed query) but still
+  counts toward totals/rankings/graphs - the documented, centralized choice from the brief,
+  computed in exactly one place rather than re-decided per view.
+- rankings support `total`/`easy`/`medium`/`hard` (vs. running's `runs`/`miles`), and the graph's
+  `metric` doubles as a difficulty filter - `total` graphs everything, `easy`/`medium`/`hard`
+  restrict the underlying query to that difficulty, rather than trying to cram four
+  difficulty-per-user series into one chart.
+
+The frontend reuses `MultiUserLineChart` and `SegmentedControl` directly - LeetCode's graph
+component is almost entirely controls wiring, not chart code. Two more shared components came
+out of this PR once the exact same shape showed up twice: `StatGrid` (summary cards) and
+`RankingList` (the rank/name/metric row). `RankingList` in particular fixed a real bug caught in
+manual testing: leetcode's secondary line (`"12 easy · 5 medium · 1 hard · 18 total"`) is much
+longer than running's (`"9.2 mi"`), and squeezed display names down to a couple of characters on
+narrow screens. The fix - stacking name and metrics vertically below ~480px instead of fighting
+for horizontal space - is exactly the compact mobile row the brief's rankings section describes,
+which running's original row happened not to violate only because its secondary text was short.
+
 ## activation
 
 New accounts are created with `activated = false`. The app owner flips this to `true` directly

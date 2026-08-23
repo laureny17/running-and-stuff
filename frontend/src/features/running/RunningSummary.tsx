@@ -1,9 +1,9 @@
 import { useRunningStats } from './queries.js';
 import { LoadingState } from '../../components/LoadingState.js';
-import styles from './RunningSummary.module.css';
+import { StatGrid } from '../../components/StatGrid.js';
 
-function round(n: number): string {
-  return (Math.round(n * 10) / 10).toString();
+function round(n: number): number {
+  return Math.round(n * 10) / 10;
 }
 
 export function RunningSummary({ categoryId }: { categoryId: string }) {
@@ -13,20 +13,13 @@ export function RunningSummary({ categoryId }: { categoryId: string }) {
   if (isError) return null;
 
   return (
-    <div className={styles.grid}>
-      <Stat value={stats.totalRuns} label="total runs" />
-      <Stat value={`${round(stats.totalMiles)}`} label="total miles" />
-      <Stat value={round(stats.averageMiles)} label="avg run" />
-      <Stat value={round(stats.longestRun)} label="longest run" />
-    </div>
-  );
-}
-
-function Stat({ value, label }: { value: string | number; label: string }) {
-  return (
-    <div className={styles.card}>
-      <div className={styles.value}>{value}</div>
-      <div className={styles.label}>{label}</div>
-    </div>
+    <StatGrid
+      stats={[
+        { value: stats.totalRuns, label: 'total runs' },
+        { value: round(stats.totalMiles), label: 'total miles' },
+        { value: round(stats.averageMiles), label: 'avg run' },
+        { value: round(stats.longestRun), label: 'longest run' },
+      ]}
+    />
   );
 }

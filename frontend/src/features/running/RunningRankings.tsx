@@ -3,6 +3,7 @@ import { useRunningRankings } from './queries.js';
 import { LoadingState } from '../../components/LoadingState.js';
 import { EmptyState } from '../../components/EmptyState.js';
 import { SegmentedControl } from '../../components/SegmentedControl.js';
+import { RankingList } from '../../components/RankingList.js';
 import styles from './RunningRankings.module.css';
 import type { RunningRankingMetric } from '../../lib/api.js';
 
@@ -34,23 +35,14 @@ export function RunningRankings({ categoryId }: { categoryId: string }) {
       {rankings && rankings.length === 0 && <EmptyState text="no runs yet." />}
 
       {rankings && rankings.length > 0 && (
-        <ol className={styles.list}>
-          {rankings.map((r, index) => (
-            <li className={styles.row} key={r.userId}>
-              <span className={styles.rank}>{index + 1}</span>
-              <span className={styles.name}>{r.displayName}</span>
-              <span className={styles.metrics}>
-                <div className={styles.primaryMetric}>
-                  {metric === 'runs' ? r.runCount : round(r.totalMiles)}{' '}
-                  {metric === 'runs' ? 'runs' : 'mi'}
-                </div>
-                <div className={styles.secondaryMetric}>
-                  {metric === 'runs' ? `${round(r.totalMiles)} mi` : `${r.runCount} runs`}
-                </div>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <RankingList
+          rows={rankings.map((r) => ({
+            userId: r.userId,
+            displayName: r.displayName,
+            primary: metric === 'runs' ? `${r.runCount} runs` : `${round(r.totalMiles)} mi`,
+            secondary: metric === 'runs' ? `${round(r.totalMiles)} mi` : `${r.runCount} runs`,
+          }))}
+        />
       )}
     </section>
   );

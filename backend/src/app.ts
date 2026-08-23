@@ -19,6 +19,7 @@ import { profileRoutes } from './routes/profile.js';
 import { categoryRoutes } from './routes/categories.js';
 import { entryRoutes } from './routes/entries.js';
 import { runningRoutes } from './routes/running.js';
+import { leetcodeRoutes } from './routes/leetcode.js';
 
 export interface BuildAppOptions {
   db?: Kysely<Database>;
@@ -74,6 +75,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   categoryRoutes(app, db);
   entryRoutes(app, db);
   runningRoutes(app, db);
+  leetcodeRoutes(app, db);
 
   return app;
 }

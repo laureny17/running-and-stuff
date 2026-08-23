@@ -184,3 +184,101 @@ export function getRunningGraph(
   const query = new URLSearchParams(params).toString();
   return request(`/categories/${categoryId}/running/graph?${query}`);
 }
+
+export type LeetcodeDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface LeetcodeEntryDto {
+  id: string;
+  categoryId: string;
+  userId: string;
+  displayName: string;
+  activityDate: string;
+  createdAt: string;
+  updatedAt: string;
+  difficulty: LeetcodeDifficulty;
+  problemNumber: number;
+  problemName: string;
+  isDuplicate: boolean;
+}
+
+export interface ProblemInput {
+  difficulty: LeetcodeDifficulty;
+  problemNumber: number;
+  problemName: string;
+}
+
+export function getLeetcodeEntries(categoryId: string): Promise<{ entries: LeetcodeEntryDto[] }> {
+  return request(`/categories/${categoryId}/leetcode-entries`);
+}
+
+export function createLeetcodeEntries(
+  categoryId: string,
+  body: { activityDate: string; problems: ProblemInput[] },
+): Promise<{ entries: LeetcodeEntryDto[] }> {
+  return request(`/categories/${categoryId}/leetcode-entries`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateLeetcodeEntry(
+  categoryId: string,
+  entryId: string,
+  body: Partial<{
+    activityDate: string;
+    difficulty: LeetcodeDifficulty;
+    problemNumber: number;
+    problemName: string;
+  }>,
+): Promise<{ entry: LeetcodeEntryDto }> {
+  return request(`/categories/${categoryId}/leetcode-entries/${entryId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function deleteLeetcodeEntry(categoryId: string, entryId: string): Promise<void> {
+  return request(`/categories/${categoryId}/leetcode-entries/${entryId}`, { method: 'DELETE' });
+}
+
+export type LeetcodeRankingMetric = 'total' | LeetcodeDifficulty;
+
+export interface LeetcodeRankingDto {
+  userId: string;
+  displayName: string;
+  total: number;
+  easy: number;
+  medium: number;
+  hard: number;
+}
+
+export function getLeetcodeRankings(
+  categoryId: string,
+  metric: LeetcodeRankingMetric,
+): Promise<{ rankings: LeetcodeRankingDto[] }> {
+  return request(`/categories/${categoryId}/leetcode/rankings?metric=${metric}`);
+}
+
+export interface LeetcodeStatsDto {
+  total: number;
+  easy: number;
+  medium: number;
+  hard: number;
+}
+
+export function getLeetcodeStats(categoryId: string): Promise<{ stats: LeetcodeStatsDto }> {
+  return request(`/categories/${categoryId}/leetcode/stats`);
+}
+
+export interface LeetcodeGraphDto {
+  dates: string[];
+  series: { userId: string; displayName: string; values: number[] }[];
+}
+
+export function getLeetcodeGraph(
+  categoryId: string,
+  params: { metric: LeetcodeRankingMetric; view: GraphView; range: GraphRange },
+): Promise<LeetcodeGraphDto> {
+  const query = new URLSearchParams(params).toString();
+  return request(`/categories/${categoryId}/leetcode/graph?${query}`);
+}
